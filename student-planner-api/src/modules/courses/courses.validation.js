@@ -9,11 +9,16 @@ const fields = {
   credits: z.number().int().min(0).max(60).nullable().optional(),
   semester: optionalText(60),
   academicYear: optionalText(20),
-  color: color.default("#64748b"),
-  icon: shortText("Icon", 40).default("book"),
+  color,
+  icon: shortText("Icon", 40),
 };
 
-export const createCourseSchema = z.object(fields).strict();
+// Defaults belong to creation only; in `fields` they would overwrite saved values on update.
+export const createCourseSchema = z.object({
+  ...fields,
+  color: fields.color.default("#64748b"),
+  icon: fields.icon.default("book"),
+}).strict();
 export const updateCourseSchema = emptyUpdate(z.object(Object.fromEntries(
   Object.entries(fields).map(([key, value]) => [key, value.optional()]),
 )));

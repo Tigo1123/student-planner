@@ -85,6 +85,9 @@ try {
     semester: "Semester 1", academicYear: "2026/2027", color: "#7C3AED", icon: "database",
   })).course;
   assert(course.code === "CSC 304" && !course.userId, "Course normalization or serialization failed");
+  const renamedCourse = (await patch(`/api/courses/${course.id}`, a.cookie, { name: "Databases" })).course;
+  assert(renamedCourse.color === "#7c3aed" && renamedCourse.icon === "database", "Renaming a course must keep its color and icon");
+  await patch(`/api/courses/${course.id}`, a.cookie, { name: course.name });
   const duplicate = (await post("/api/courses", a.cookie, {
     name: "Database Systems", code: "CSC 304", color: "#7c3aed", icon: "database",
   })).course;
