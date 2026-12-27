@@ -2,6 +2,8 @@
 set -euo pipefail
 : "${DATABASE_URL:?Set DATABASE_URL to the disposable recovery_migration_test database}"
 case "$DATABASE_URL" in postgresql://taj@127.0.0.1:55439/recovery_migration_test) ;; *) echo 'Use the isolated recovery_migration_test database on port 55439.'; exit 1;; esac
+# Prisma migrates through DIRECT_URL; never let one from .env point past the check above.
+export DIRECT_URL="$DATABASE_URL"
 if [ "$(psql "$DATABASE_URL" -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema='public'")" != 0 ]; then echo 'Database must be empty'; exit 1; fi
 recovery_tmp=$(mktemp -d /tmp/recovery-migration.XXXXXX)
 cp prisma/schema.prisma "$recovery_tmp/schema.prisma"

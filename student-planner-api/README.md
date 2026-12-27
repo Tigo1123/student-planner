@@ -3,6 +3,7 @@
 ## Local setup
 
 1. Copy `.env.example` to `.env` and set a PostgreSQL connection and a strong JWT secret.
+   Set `DIRECT_URL` to the same value as `DATABASE_URL` for a local database.
 2. Install dependencies with `npm install`.
 3. Generate Prisma Client with `npm run prisma:generate`.
 4. Apply the included migrations with `npm run prisma:migrate`.
@@ -34,7 +35,8 @@ Production state-changing requests must also carry an `Origin` matching
 2. Create a Render Web Service from this repository with
    `student-planner-api` as its root directory.
 3. Configure these backend environment variables:
-   - `DATABASE_URL`: Render's PostgreSQL connection URL.
+   - `DATABASE_URL`: the PostgreSQL connection URL the app uses. On Neon, the pooled one.
+   - `DIRECT_URL`: the connection URL migrations use. See "Database connections".
    - `JWT_SECRET`: a unique production secret of at least 32 characters.
    - `FRONTEND_ORIGIN`: the exact HTTPS Render Static Site origin, without a trailing slash.
    - `NODE_ENV`: `production`.
@@ -68,6 +70,22 @@ Render's pre-deploy command availability depends on service plan. If it is not
 available, run `npm run prisma:migrate:deploy` as an explicit Render one-off job
 before deploying the web service; do not substitute `migrate dev`, `db push`, or
 `migrate reset`.
+
+## Database connections
+
+The app connects with `DATABASE_URL` and Prisma's migration commands connect with `DIRECT_URL`:
+
+```bash
+DATABASE_URL="postgresql://USER:PASSWORD@ENDPOINT-pooler.REGION.aws.neon.tech/DATABASE?sslmode=require"
+DIRECT_URL="postgresql://USER:PASSWORD@ENDPOINT.REGION.aws.neon.tech/DATABASE?sslmode=require"
+```
+
+`prisma migrate deploy` takes a PostgreSQL advisory lock. Through Neon's pooler that lock can stay
+behind after the command ends, and the next deploy or restart then fails with a timeout. A direct
+connection releases it when the command disconnects.
+
+Set `DIRECT_URL` in the hosting environment **before** deploying this version. Without it
+`prisma migrate deploy` stops with an error and the API does not start. Never commit real values.
 
 ## Production test plan
 

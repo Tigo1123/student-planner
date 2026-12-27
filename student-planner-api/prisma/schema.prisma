@@ -3,8 +3,10 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  // Used only by the Prisma CLI. Migrations hold a lock that a connection pooler can leave behind.
+  directUrl = env("DIRECT_URL")
 }
 
 model User {
