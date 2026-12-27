@@ -32,11 +32,12 @@ export async function listAssignments(userId, query) {
       ...(query.to ? { lte: parseDateKey(query.to) } : {}),
     } } : {}),
   };
-  const orderBy = query.sort === "due_desc" ? { dueDate: "desc" }
-    : query.sort === "created_desc" ? { createdAt: "desc" }
-      : query.sort === "title_asc" ? { title: "asc" }
+  const orderBy = query.sort === "due_desc" ? [{ dueDate: "desc" }]
+    : query.sort === "created_desc" ? [{ createdAt: "desc" }]
+      : query.sort === "title_asc" ? [{ title: "asc" }]
         : query.sort === "priority_desc" ? [{ priority: "desc" }, { dueDate: "asc" }]
-          : { dueDate: "asc" };
+          : [{ dueDate: "asc" }];
+  orderBy.push({ id: "asc" }); // Equal values need a fixed order, or pages could repeat or skip records.
   return prisma.assignment.findMany({ where, include, orderBy, take: query.limit, skip: query.offset });
 }
 

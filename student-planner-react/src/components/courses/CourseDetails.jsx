@@ -3,7 +3,7 @@ import CourseIcon from "./CourseIcon.jsx";
 function Detail({ label, value }) {
   return <div><dt>{label}</dt><dd>{value || "Not set"}</dd></div>;
 }
-function CourseDetails({ course, loading, error, onRetry, onEdit, onArchive, onDelete }) {
+function CourseDetails({ course, loading, error, onRetry, onEdit, onArchive, onRestore, onDelete, restoring, actionError }) {
   if (loading) return <div className="course-details-loading" aria-live="polite"><span /><span /><span /></div>;
   if (error) return <div className="course-details-error" role="alert"><p>{error}</p><button className="outline-button" type="button" onClick={onRetry}>Try again</button></div>;
   if (!course) return null;
@@ -30,9 +30,12 @@ function CourseDetails({ course, loading, error, onRetry, onEdit, onArchive, onD
           <article><strong>{counts.schedules ?? 0}</strong><span>Class schedules</span></article>
         </div>
       </section>
+      {actionError && <p className="course-form__api-error" role="alert">{actionError}</p>}
       <div className="course-details__actions">
         <button className="primary-button" type="button" onClick={onEdit}>Edit course</button>
-        {!course.archivedAt && <button className="outline-button" type="button" onClick={onArchive}>Archive</button>}
+        {course.archivedAt
+          ? <button className="outline-button" type="button" onClick={onRestore} disabled={restoring}>{restoring ? "Restoring…" : "Restore course"}</button>
+          : <button className="outline-button" type="button" onClick={onArchive}>Archive</button>}
         <button className="danger-button" type="button" onClick={onDelete}>Delete permanently</button>
       </div>
     </div>

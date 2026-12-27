@@ -19,7 +19,7 @@ export async function listExams(userId, query) {
       } } : {}),
     },
     include,
-    orderBy: [{ examDate: "asc" }, { startTime: "asc" }, { title: "asc" }],
+    orderBy: [{ examDate: "asc" }, { startTime: "asc" }, { title: "asc" }, { id: "asc" }],
     take: query.limit,
     skip: query.offset,
   });

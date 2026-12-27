@@ -1,5 +1,5 @@
 import { requireId, requireInput } from "../../utils/apiValidation.js";
-import { archiveCourse, createCourse, deleteCourse, getCourse, listCourses, updateCourse } from "./courses.service.js";
+import { archiveCourse, createCourse, deleteCourse, getCourse, listCourses, restoreCourse, updateCourse } from "./courses.service.js";
 import { serializeCourse } from "./courses.serializers.js";
 import { courseQuerySchema, createCourseSchema, updateCourseSchema } from "./courses.validation.js";
 
@@ -21,6 +21,10 @@ export async function patchCourse(request, response) {
 }
 export async function postArchiveCourse(request, response) {
   const course = await archiveCourse(request.auth.userId, requireId(request.params.id, "Course"));
+  response.json({ course: serializeCourse(course) });
+}
+export async function postRestoreCourse(request, response) {
+  const course = await restoreCourse(request.auth.userId, requireId(request.params.id, "Course"));
   response.json({ course: serializeCourse(course) });
 }
 export async function removeCourse(request, response) {

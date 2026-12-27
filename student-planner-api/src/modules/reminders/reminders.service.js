@@ -23,7 +23,7 @@ export function listReminders(userId, query, now = new Date()) {
       ...(dismissed !== undefined ? { dismissed } : {}),
       ...(timeFilter ? { remindAt: timeFilter } : {}),
     },
-    orderBy: [{ remindAt: "asc" }, { createdAt: "asc" }],
+    orderBy: [{ remindAt: "asc" }, { createdAt: "asc" }, { id: "asc" }],
     take: query.limit,
     skip: query.offset,
   });

@@ -30,7 +30,7 @@ export async function listSchedules(userId, query) {
   return prisma.classSchedule.findMany({
     where: { userId, ...(query.courseId ? { courseId: query.courseId } : {}), ...(query.dayOfWeek ? { dayOfWeek: query.dayOfWeek } : {}) },
     include,
-    orderBy: [{ dayOfWeek: "asc" }, { startTime: "asc" }],
+    orderBy: [{ dayOfWeek: "asc" }, { startTime: "asc" }, { id: "asc" }],
     take: query.limit,
     skip: query.offset,
   });

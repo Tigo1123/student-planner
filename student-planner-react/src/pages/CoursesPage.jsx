@@ -7,7 +7,7 @@ import CourseDetails from "../components/courses/CourseDetails.jsx";
 import CourseDialog from "../components/courses/CourseDialog.jsx";
 import CourseForm from "../components/courses/CourseForm.jsx";
 import emptyCoursesIllustration from "../assets/illustrations/empty-courses.svg";
-import { archiveCourse, createCourse, deleteCourse, getCourse, getCourses, updateCourse } from "../api/coursesApi.js";
+import { archiveCourse, createCourse, deleteCourse, getCourse, getCourses, restoreCourse, updateCourse } from "../api/coursesApi.js";
 import { useAuth } from "../auth/authContext.js";
 import useTodayKey from "../hooks/useTodayKey.js";
 import useQuickAddIntent from "../hooks/useQuickAddIntent.js";
@@ -96,6 +96,16 @@ function CoursesPage() {
     } catch (nextError) { setActionError(nextError.message); }
     finally { setSubmitting(false); }
   }
+  async function restore() {
+    setSubmitting(true); setActionError("");
+    try {
+      const response = await restoreCourse(selectedCourse.id);
+      setCourses((current) => current.map((course) => course.id === response.course.id ? { ...course, ...response.course } : course));
+      setStatusFilter("active"); // Show the course where it now is.
+      setAnnouncement(`${response.course.name} restored.`); setDialog(null);
+    } catch (nextError) { setActionError(nextError.message); }
+    finally { setSubmitting(false); }
+  }
   async function confirmDelete() {
     setSubmitting(true); setActionError("");
     try {
@@ -135,10 +145,10 @@ function CoursesPage() {
         <CourseForm course={dialog === "edit" ? selectedCourse : null} onSubmit={saveCourse} onCancel={closeDialog} isSubmitting={submitting} apiError={actionError} />
       </CourseDialog>}
       {dialog === "details" && <CourseDialog title="Course details" onClose={closeDialog}>
-        <CourseDetails course={selectedCourse} loading={detailsLoading} error={detailsError} onRetry={() => openDetails(selectedCourse)} onEdit={() => { setActionError(""); setDialog("edit"); }} onArchive={() => setDialog("archive")} onDelete={() => setDialog("delete")} />
+        <CourseDetails course={selectedCourse} loading={detailsLoading} error={detailsError} onRetry={() => openDetails(selectedCourse)} onEdit={() => { setActionError(""); setDialog("edit"); }} onArchive={() => { setActionError(""); setDialog("archive"); }} onRestore={restore} restoring={submitting} actionError={actionError} onDelete={() => { setActionError(""); setDialog("delete"); }} />
       </CourseDialog>}
       {dialog === "archive" && <CourseDialog title={`Archive ${selectedCourse.name}?`} description="This course will leave your active list and course selectors. Its historical academic relationships will remain preserved." onClose={closeDialog} tone="warning">
-        <div className="course-confirm"><p>Archiving is safer than permanent deletion. Archived courses remain available through the Archived filter.</p>{actionError && <p className="course-form__api-error" role="alert">{actionError}</p>}<div className="course-dialog__actions"><button className="outline-button" type="button" onClick={() => setDialog("details")} disabled={submitting}>Keep active</button><button className="archive-button" type="button" onClick={confirmArchive} disabled={submitting}>{submitting ? "Archiving…" : "Archive course"}</button></div></div>
+        <div className="course-confirm"><p>Archiving is safer than permanent deletion. You can restore this course at any time: choose Archived under Status, then open it.</p>{actionError && <p className="course-form__api-error" role="alert">{actionError}</p>}<div className="course-dialog__actions"><button className="outline-button" type="button" onClick={() => setDialog("details")} disabled={submitting}>Keep active</button><button className="archive-button" type="button" onClick={confirmArchive} disabled={submitting}>{submitting ? "Archiving…" : "Archive course"}</button></div></div>
       </CourseDialog>}
       {dialog === "delete" && <CourseDialog title={`Permanently delete ${selectedCourse.name}?`} description="Permanent deletion cannot be undone." onClose={closeDialog} tone="danger">
         <div className="course-confirm"><div className="course-impact"><p>This course contains:</p><ul><li>{counts.assignments ?? 0} assignments</li><li>{counts.upcomingExams ?? counts.exams ?? 0} upcoming exams</li><li>{counts.schedules ?? 0} class schedules</li></ul><p>Assignments, exams, and schedules will be permanently deleted. Linked tasks and events will remain but lose their course link.</p></div><label className="course-delete-code">Type <strong>{selectedCourse.code}</strong> to confirm<input value={deleteCode} onChange={(event) => setDeleteCode(event.target.value)} autoComplete="off" /></label>{actionError && <p className="course-form__api-error" role="alert">{actionError}</p>}<div className="course-dialog__actions"><button className="outline-button" type="button" onClick={() => setDialog("details")} disabled={submitting}>Cancel</button><button className="danger-button" type="button" onClick={confirmDelete} disabled={submitting || deleteCode.trim().toUpperCase() !== selectedCourse.code.toUpperCase()}>{submitting ? "Deleting…" : "Delete permanently"}</button></div></div>

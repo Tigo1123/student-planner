@@ -247,6 +247,24 @@ try {
   assert(!activeCourses.courses.some((item) => item.id === course.id), "Archived course appeared in active list");
   const archivedCourses = await request("/api/courses?archived=only", { cookie: a.cookie });
   assert(archivedCourses.courses.some((item) => item.id === course.id), "Archived-only filter failed");
+  await post(`/api/courses/${course.id}/restore`, b.cookie, {}, 404);
+  const restored = (await post(`/api/courses/${course.id}/restore`, a.cookie, {}, 200)).course;
+  assert(restored.archivedAt === null, "Course restore failed");
+  const activeAgain = await request("/api/courses", { cookie: a.cookie });
+  assert(activeAgain.courses.some((item) => item.id === course.id), "Restored course is missing from active courses");
+  await post(`/api/courses/${course.id}/archive`, a.cookie, {}, 200);
+
+  // Records with the same date must appear exactly once across pages.
+  const pagingUser = await register("paging");
+  const pagingCourse = (await post("/api/courses", pagingUser.cookie, { name: "Paging", code: "PG1" })).course;
+  for (let index = 0; index < 25; index += 1) {
+    await post("/api/assignments", pagingUser.cookie, { courseId: pagingCourse.id, title: "Same title", dueDate: "2026-08-21" });
+  }
+  const pagedIds = [];
+  for (let offset = 0; offset < 25; offset += 10) {
+    pagedIds.push(...(await request(`/api/assignments?limit=10&offset=${offset}`, { cookie: pagingUser.cookie })).assignments.map((item) => item.id));
+  }
+  assert(pagedIds.length === 25 && new Set(pagedIds).size === 25, "Assignment pages repeat or skip records");
   await remove(`/api/courses/${course.id}`, a.cookie);
   await remove(`/api/courses/${duplicate.id}`, a.cookie);
 

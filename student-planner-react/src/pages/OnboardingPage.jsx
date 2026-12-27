@@ -24,7 +24,7 @@ export default function OnboardingPage() {
   const heading = useRef(null);
 
   function showError(e) {
-    setError([e.message, ...(e.details || []).map(d => d.message)].join(" "));
+    setError(e.message);
     if (e.code === "ONBOARDING_CONFLICT") setConflict(true);
   }
   useEffect(() => {
