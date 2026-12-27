@@ -112,12 +112,8 @@ JWTs without a version remain valid at version zero until that user's first rese
 Authenticated requests now check the user's session version in PostgreSQL.
 
 `POST /api/auth/forgot-password` accepts `{ "email": "..." }` and returns a generic
-response, including unknown accounts or provider failures. Requests are limited
-to 5 per IP and 3 per email per 15 minutes. Email-throttled requests also return
-the generic success. `POST /api/auth/reset-password` accepts `token`, `password`,
-and `confirmPassword`, with 15 attempts per IP per 15 minutes. Rate-limit stores
-are process-local, matching existing auth limits; use a shared store before
-scaling the API horizontally.
+response, including unknown accounts or provider failures. `POST /api/auth/reset-password`
+accepts `token`, `password`, and `confirmPassword`. See "Rate limits" for both.
 
 Recovery tokens are random 32-byte secrets, SHA-256 hashed in PostgreSQL, valid
 for 20 minutes, and replaced on each accepted request. Successful reset atomically
@@ -136,20 +132,47 @@ database. The integration test intercepts Resend calls in memory; it sends no
 external emails. `scripts/verify-password-recovery-migration.sh` verifies the
 migration against a pre-existing account in its guarded disposable database.
 
+## Rate limits
+
+All windows are 15 minutes. A blocked request gets a 429 asking the user to try again later.
+
+| Limit | Counts | Amount |
+| --- | --- | --- |
+| Login, per email and IP | Failed logins | 10 |
+| Login, per email | Failed logins | 30 |
+| Login, per IP | All attempts | 300 |
+| Registration, per IP | All attempts | 100 |
+| Reset link, per email | All requests | 3 |
+| Reset link, per IP | All requests | 100 |
+| New password, per IP | All attempts | 100 |
+| Photo upload, per signed-in user | All uploads | 20 |
+
+Emails are trimmed and lowercased first. A login is counted when it starts and removed unless it
+ends as a wrong email or password, so parallel attempts cannot pass the limit and successful logins
+and server errors are not counted. Limits use the submitted email before any lookup, so limits and
+replies are the same whether or not the account exists. The new-password limit can be loose because
+reset tokens are 32 random bytes, expire after 20 minutes and work once.
+
+### Known limits of this design
+
+- **Website visitors do not have a reliable IP address.** Requests forwarded by the Render static
+  site reach the API with a changing Cloudflare address, shared by many visitors. The per-email
+  login limit does most of the work there; the email and IP limit is weak.
+- **Someone can block another person's login** for up to 15 minutes by failing 30 times with their
+  email, or their reset links by requesting 3. Existing sessions keep working.
+- **Trying one password on many emails** is only slowed by the per-IP limits.
+- **Counts are in memory.** They reset when the API restarts or sleeps, and are not shared between
+  instances. Use a shared store before running more than one.
+
 ## Client IP addresses behind Render
 
-Rate limits use the client address resolved by `src/config/trustProxy.js`. A request sent
-directly to the Render service arrives as `<client-supplied>, client, Cloudflare, 10.x`, so
-only the socket, Render's internal proxies, and the Cloudflare hop in front of them are
-trusted. Do not replace this with `trust proxy: true`: clients could forge their address.
+`src/config/trustProxy.js` resolves the client address. A request sent directly to the Render
+service arrives as `<client-supplied>, client, Cloudflare, 10.x`, so only the socket, Render's
+internal proxies, and the Cloudflare hop in front of them are trusted.
 
-After a deploy, check through the frontend origin that the limiter sees your own address:
-
-```bash
-WEB=https://<frontend-host>
-IP=$(curl -4 -s $WEB/cdn-cgi/trace | sed -n 's/^ip=//p')
-printf %s "$IP" | sha256sum | cut -c1-12 | tr -d '\n' | base64
-curl -4 -s -o /dev/null -D - -X POST -H "Origin: $WEB" -H 'Content-Type: application/json' -d '{}' $WEB/api/auth/login | grep -i ratelimit-policy
-```
-
-The first value must equal `pk=:...:` in the second.
+No header identifies the client on both paths (measured December 2026). Through a static site
+rewrite, `CF-Connecting-IP` and `True-Client-IP` hold a proxy address, and the client's position in
+`X-Forwarded-For` differs from a direct call. The API cannot tell the paths apart, because a direct
+caller can send a matching `X-Forwarded-For` or `X-Forwarded-Host`. Do not use
+`trust proxy: true`, trust every Cloudflare address, or read one of these headers instead: clients
+could then forge their address.

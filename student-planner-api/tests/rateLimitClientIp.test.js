@@ -13,7 +13,7 @@ Object.assign(process.env, {
   AVATAR_STORAGE_PROVIDER: "cloudinary", CLOUDINARY_CLOUD_NAME: "test", CLOUDINARY_API_KEY: "test", CLOUDINARY_API_SECRET: "test",
 });
 const { app } = await import("../src/app.js");
-const LIMIT = 20;
+const LIMIT = 300;
 const CLOUDFLARE = "104.23.243.76";
 const INTERNAL = "10.29.36.52";
 let server;
@@ -47,11 +47,11 @@ test("two clients behind the same Render proxies get separate limits", async () 
   assert.equal(await attempt(otherClient, CLOUDFLARE, INTERNAL), 400);
 });
 test("one client keeps one limit when Render or Cloudflare use different proxies", async () => {
-  await exhaust(i => [client, `104.23.243.${i + 1}`, `10.29.36.${i + 1}`]);
+  await exhaust(i => [client, `104.23.243.${i % 250 + 1}`, `10.29.36.${i % 250 + 1}`]);
   assert.equal(await attempt(client, "172.68.1.1", "10.31.16.61"), 429);
 });
 test("a spoofed X-Forwarded-For does not bypass the limit", async () => {
-  await exhaust(i => [`203.0.113.${i + 1}`, client, CLOUDFLARE, INTERNAL]);
+  await exhaust(i => [`203.0.113.${i % 250 + 1}`, client, CLOUDFLARE, INTERNAL]);
   assert.equal(await attempt("203.0.113.200", client, CLOUDFLARE, INTERNAL), 429);
   assert.equal(await attempt("203.0.113.201", CLOUDFLARE, INTERNAL, client, CLOUDFLARE, INTERNAL), 429, "forged proxy hops are ignored");
   assert.equal(await attempt("not-an-ip", client, CLOUDFLARE, INTERNAL), 429, "malformed entries are ignored");
@@ -62,7 +62,7 @@ test("a spoofed address cannot use up another client's limit", async () => {
 });
 test("a client whose own address is in Cloudflare's range (WARP) cannot spoof", async () => {
   const warp = `104.28.${subnet}.1`;
-  await exhaust(i => [`203.0.113.${i + 1}`, warp, CLOUDFLARE, INTERNAL]);
+  await exhaust(i => [`203.0.113.${i % 250 + 1}`, warp, CLOUDFLARE, INTERNAL]);
   assert.equal(await attempt("203.0.113.200", warp, CLOUDFLARE, INTERNAL), 429);
 });
 test("clients stay separate when a second internal and Cloudflare pass is added", async () => {
