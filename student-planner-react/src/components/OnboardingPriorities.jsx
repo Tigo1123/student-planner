@@ -8,5 +8,6 @@ const destinations = {
 };
 export default function OnboardingPriorities({ profile }) {
   if (!profile || (!profile.program && !profile.semester && !profile.yearOfStudy && !profile.academicYear && !profile.goals?.length)) return null;
-  return <section className="dashboard-section" aria-label="Your academic priorities"><h2>Your academic priorities</h2><p>{[profile.program, profile.yearOfStudy, profile.semester, profile.academicYear].filter(Boolean).join(" · ")}</p><div className="onboarding-actions">{profile.goals?.filter(goal => destinations[goal]).map(goal => <Link className="outline-button" key={goal} to={destinations[goal]} state={goal === "Improve productivity" ? { quickAdd: "task" } : undefined}>{goal}</Link>)}</div></section>;
+  const goals = profile.goals?.filter(goal => destinations[goal]) ?? [];
+  return <section className="dashboard-section" aria-label="Your academic priorities"><h2>Your academic priorities</h2><p>{[profile.program, /^\d+$/.test(profile.yearOfStudy) ? `Year ${profile.yearOfStudy}` : profile.yearOfStudy, profile.semester, profile.academicYear].filter(Boolean).join(" · ")}</p>{goals.length > 0 && <div className="onboarding-actions">{goals.map(goal => <Link className="outline-button" key={goal} to={destinations[goal]} state={goal === "Improve productivity" ? { quickAdd: "task" } : undefined}>{goal}</Link>)}</div>}</section>;
 }

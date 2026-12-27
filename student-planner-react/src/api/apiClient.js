@@ -1,3 +1,5 @@
+import { clearSavedData, currentSession, markOffline, markOnline, readReply, saveReply } from "./offlineStore.js";
+
 const configuredApiUrl = import.meta.env.VITE_API_URL;
 
 if (!configuredApiUrl) {
@@ -9,6 +11,8 @@ const API_URL = configuredApiUrl.replace(/\/$/, "");
 // A wrong password is also answered with 401, but says nothing about an existing session.
 const SESSION_INDEPENDENT_CODES = new Set(["INVALID_CREDENTIALS"]);
 let onUnauthenticated = null;
+
+export const DATA_CHANGED_EVENT = "student-planner:data-changed";
 
 export function setUnauthenticatedHandler(handler) {
   onUnauthenticated = handler;
@@ -32,6 +36,8 @@ function errorMessage(error) {
 }
 
 export async function apiRequest(path, options = {}) {
+  const isRead = !options.method || options.method === "GET";
+  const session = currentSession();
   let response;
   try {
     response = await fetch(`${API_URL}${path}`, {
@@ -43,7 +49,12 @@ export async function apiRequest(path, options = {}) {
       },
     });
   } catch {
-    throw new ApiError("Unable to reach the Student Planner server.", "NETWORK_ERROR");
+    const saved = isRead && await readReply(path);
+    if (saved) return saved;
+    markOffline();
+    throw new ApiError(isRead
+      ? "This isn’t saved on your device yet. Connect to the internet and try again."
+      : "Unable to reach the Student Planner server. Check your connection and try again.", "NETWORK_ERROR");
   }
 
   const payload = response.status === 204
@@ -51,7 +62,10 @@ export async function apiRequest(path, options = {}) {
     : await response.json().catch(() => null);
 
   if (!response.ok) {
-    if (response.status === 401 && !SESSION_INDEPENDENT_CODES.has(payload?.error?.code)) onUnauthenticated?.();
+    if (response.status === 401 && !SESSION_INDEPENDENT_CODES.has(payload?.error?.code)) {
+      clearSavedData();
+      onUnauthenticated?.();
+    }
     throw new ApiError(
       errorMessage(payload?.error) || (response.status === 429
         ? "Too many attempts. Please try again later."
@@ -62,6 +76,11 @@ export async function apiRequest(path, options = {}) {
     );
   }
 
+  if (isRead && payload) saveReply(path, payload, session);
+  else {
+    markOnline();
+    if (!isRead) window.dispatchEvent(new Event(DATA_CHANGED_EVENT));
+  }
   return payload;
 }
 

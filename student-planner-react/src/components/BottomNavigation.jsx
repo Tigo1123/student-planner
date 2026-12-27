@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { LOGOUT_FAILED_MESSAGE } from "../auth/authApi.js";
 import { useAuth } from "../auth/authContext.js";
 import CourseDialog from "./courses/CourseDialog.jsx";
 import UserAvatar from "./profile/UserAvatar.jsx";
+import NavigationIcon from "./NavigationIcon.jsx";
 
 const academicLinks = [["Courses", "/app/courses"], ["Assignments", "/app/assignments"], ["Exams", "/app/exams"], ["Timetable", "/app/timetable"]];
 const addLinks = [
@@ -18,6 +19,9 @@ const addLinks = [
 function BottomNavigation({ onQuickAdd }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const { pathname, hash } = useLocation();
+  const onPlanner = pathname === "/app";
+  const current = onPlanner ? (hash === "#calendar" ? "calendar" : "dashboard") : pathname === "/app/deadlines" ? "more" : "academics";
   const [sheet, setSheet] = useState(null);
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
@@ -37,11 +41,11 @@ function BottomNavigation({ onQuickAdd }) {
 
   return <>
     <nav className="bottom-navigation" aria-label="Mobile navigation">
-      <Link to="/app#dashboard"><span aria-hidden="true">⌂</span>Dashboard</Link>
-      <Link to="/app#calendar"><span aria-hidden="true">□</span>Calendar</Link>
-      <button className="floating-add" type="button" onClick={() => onQuickAdd ? onQuickAdd() : setSheet("add")} aria-label="Quick Add">+</button>
-      <button type="button" onClick={() => setSheet("academics")}><span aria-hidden="true">▤</span>Academics</button>
-      <button type="button" onClick={() => { setLogoutError(""); setSheet("more"); }}><span aria-hidden="true">•••</span>More</button>
+      <Link to="/app#dashboard" aria-current={current === "dashboard" ? "page" : undefined}><NavigationIcon name="home" />Dashboard</Link>
+      <Link to="/app#calendar" aria-current={current === "calendar" ? "page" : undefined}><NavigationIcon name="calendar" />Calendar</Link>
+      <button className="floating-add" type="button" onClick={() => onQuickAdd ? onQuickAdd() : setSheet("add")} aria-label="Quick Add"><NavigationIcon name="add" /></button>
+      <button type="button" className={current === "academics" ? "is-current" : undefined} onClick={() => setSheet("academics")}><NavigationIcon name="academics" />Academics</button>
+      <button type="button" className={current === "more" ? "is-current" : undefined} onClick={() => { setLogoutError(""); setSheet("more"); }}><NavigationIcon name="more" />More</button>
     </nav>
     {sheet && <CourseDialog sectionLabel="Navigation" title={sheet === "academics" ? "Academics" : sheet === "add" ? "Quick Add" : "More"} onClose={() => setSheet(null)}>
       {sheet === "more" ? <div className="mobile-more-sheet">

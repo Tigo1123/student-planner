@@ -46,3 +46,12 @@ Password recovery uses the API's configured `FRONTEND_ORIGIN` to build reset lin
 Keep the existing Render `/*` → `/index.html` rewrite (not a redirect); query
 parameters must be preserved. The HTML sets `Referrer-Policy` via a no-referrer
 meta tag to protect reset links. Do not collect reset URL query strings in analytics.
+
+## Offline mode
+
+- The production build adds the list of built files to `service-worker.js` (see `vite.config.js`), so the
+  app opens without a connection. It does not run in `npm run dev`; use `npm run build` and `npm run preview`.
+- `src/api/offlineStore.js` saves API replies in the browser and shows them when the API cannot be
+  reached. Offline, the planner is read-only.
+- The saved data belongs to one user. It is deleted at sign-out, when the session ends, and before
+  another sign-in. Until then it stays on the device, so people should sign out on shared computers.

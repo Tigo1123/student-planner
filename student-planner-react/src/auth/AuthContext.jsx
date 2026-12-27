@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { setUnauthenticatedHandler } from "../api/apiClient.js";
+import { clearSavedData } from "../api/offlineStore.js";
+import { prepareOffline } from "../api/prepareOffline.js";
+import { DATA_CHANGED_EVENT, setUnauthenticatedHandler } from "../api/apiClient.js";
 import { getCurrentUser, loginUser, logoutUser, registerUser } from "./authApi.js";
 import { AuthContext } from "./authContext.js";
 
@@ -11,6 +13,23 @@ export function AuthProvider({ children }) {
   const signedInRef = useRef(false);
 
   useEffect(() => { signedInRef.current = Boolean(user); }, [user]);
+
+  // Save every page's data for offline use: once the current page has loaded, and again after changes.
+  const readyUserId = user?.onboardingCompleted ? user.id : null;
+  useEffect(() => {
+    if (!readyUserId || !import.meta.env.PROD) return undefined;
+    let timer;
+    const schedule = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(prepareOffline, 4000);
+    };
+    schedule();
+    window.addEventListener(DATA_CHANGED_EVENT, schedule);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener(DATA_CHANGED_EVENT, schedule);
+    };
+  }, [readyUserId]);
 
   // Any request can discover that the session ended. Signed-out visitors also get 401s.
   useEffect(() => {
@@ -64,6 +83,7 @@ export function AuthProvider({ children }) {
   }, [handleRestoreError]);
 
   async function register(credentials) {
+    await clearSavedData(); // Never mix two people's data on a shared device.
     const response = await registerUser(credentials);
     setSessionExpired(false);
     setUser(response.user);
@@ -71,6 +91,7 @@ export function AuthProvider({ children }) {
   }
 
   async function login(credentials) {
+    await clearSavedData(); // Never mix two people's data on a shared device.
     const response = await loginUser(credentials);
     setSessionExpired(false);
     setUser(response.user);
@@ -80,6 +101,7 @@ export function AuthProvider({ children }) {
   async function logout() {
     // Only the server can end the session: its cookie is HttpOnly. If this fails, stay signed in.
     await logoutUser();
+    await clearSavedData();
     setUser(null);
   }
 
