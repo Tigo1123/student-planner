@@ -18,16 +18,17 @@ function compare(a, b) {
   return a.date.localeCompare(b.date) || typeOrder[a.type] - typeOrder[b.type] || a.title.localeCompare(b.title) || a.id.localeCompare(b.id);
 }
 
-export async function getDeadlines(userId, query) {
+// `range` optionally limits the dates, as a Prisma date filter.
+export async function getDeadlines(userId, query, range) {
   const today = query.today ? parseDateKey(query.today) : parseDateKey(new Date().toISOString().slice(0, 10));
   const tomorrow = addDays(today, 1);
   const weekEnd = addDays(today, 7 - today.getUTCDay());
   const completion = query.includeCompleted ? {} : { completed: false };
   const [tasks, events, assignments, exams] = await Promise.all([
-    prisma.task.findMany({ where: { userId, ...completion }, include: { course: true }, orderBy: { date: "asc" }, take: query.limitPerType }),
-    prisma.event.findMany({ where: { userId, ...completion }, include: { course: true }, orderBy: { date: "asc" }, take: query.limitPerType }),
-    prisma.assignment.findMany({ where: { userId, ...completion }, include: { course: true }, orderBy: { dueDate: "asc" }, take: query.limitPerType }),
-    prisma.exam.findMany({ where: { userId, examDate: { gte: today } }, include: { course: true }, orderBy: [{ examDate: "asc" }, { startTime: "asc" }], take: query.limitPerType }),
+    prisma.task.findMany({ where: { userId, ...completion, date: range }, include: { course: true }, orderBy: { date: "asc" }, take: query.limitPerType }),
+    prisma.event.findMany({ where: { userId, ...completion, date: range }, include: { course: true }, orderBy: { date: "asc" }, take: query.limitPerType }),
+    prisma.assignment.findMany({ where: { userId, ...completion, dueDate: range }, include: { course: true }, orderBy: { dueDate: "asc" }, take: query.limitPerType }),
+    prisma.exam.findMany({ where: { userId, examDate: { gte: today, ...range } }, include: { course: true }, orderBy: [{ examDate: "asc" }, { startTime: "asc" }], take: query.limitPerType }),
   ]);
   const records = [
     ...tasks.map((item) => normalize(item, "TASK", item.date, item.completed, item.course)),

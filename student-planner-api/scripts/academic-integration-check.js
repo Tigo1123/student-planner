@@ -218,6 +218,13 @@ try {
       status: i < 30 ? "COMPLETED" : "NOT_STARTED",
     })),
   });
+  // Saturday 2027-01-09: Monday's work must show, even behind more overdue tasks than one query reads.
+  const weekendUser = await register("weekend");
+  await prisma.task.createMany({ data: Array.from({ length: 40 }, (_, i) => ({ userId: weekendUser.payload.user.id, text: `Old ${i}`, date: new Date("2026-12-01") })) });
+  await prisma.task.createMany({ data: [["Monday", "2027-01-11"], ["Day 7", "2027-01-16"], ["Day 8", "2027-01-17"]].map(([text, date]) => ({ userId: weekendUser.payload.user.id, text, date: new Date(date) })) });
+  const weekend = await request("/api/academic/dashboard?today=2027-01-09", { cookie: weekendUser.cookie });
+  assert(weekend.upcomingDeadlines.map((item) => item.title.replace(/^Old \d+$/, "Old")).join() === "Old,Old,Old,Monday,Day 7", `Weekend dashboard was wrong: ${weekend.upcomingDeadlines.map((item) => item.title)}`);
+
   const bulkDashboard = await request("/api/academic/dashboard?today=2026-08-13", { cookie: bulkUser.cookie });
   assert(bulkDashboard.summary.completionPercentage === 38, `Expected completionPercentage 38, got ${bulkDashboard.summary.completionPercentage}`);
   assert(bulkDashboard.todayClasses.every((item) => !Object.hasOwn(item, "userId")), "Dashboard todayClasses exposed userId");
