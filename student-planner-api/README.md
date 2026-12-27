@@ -48,10 +48,13 @@ matching `FRONTEND_ORIGIN`.
    - `CLOUDINARY_API_KEY`: the backend-only Cloudinary API key.
    - `CLOUDINARY_API_SECRET`: the backend-only Cloudinary API secret.
    Render supplies `PORT`; do not override it unless required.
-4. Use `npm ci && npm run build` as the build command.
-5. Use `npm run prisma:migrate:deploy` as the pre-deploy command. This applies
-   committed migrations non-interactively and never resets the database.
-6. Use `npm start` as the start command and `/api/health` as the health-check path.
+4. Use `npm ci && npm run build && npm run prisma:migrate:deploy` as the build command. This applies
+   committed migrations non-interactively and never resets the database. If a migration fails, the
+   deploy stops and the previous version keeps running.
+5. On a paid plan, run the migration as the pre-deploy command instead. The previous version still
+   serves requests while migrations run, so migrations must stay compatible with it.
+6. Use `npm start` as the start command, without migrations: a free service runs it on every
+   wake-up, and the migration step made that about 18 seconds slower. Use `/api/health` as the health-check path.
 7. Deploy, then confirm `https://<render-service>/api/health` returns
    `{ "status": "ok" }`.
 8. Deploy `student-planner-react` as a Render Static Site with `VITE_API_URL` set to the static
@@ -70,10 +73,7 @@ openssl rand -base64 48
 
 Never put the generated value in a repository file or a `VITE_` variable.
 
-Render's pre-deploy command availability depends on service plan. If it is not
-available, run `npm run prisma:migrate:deploy` as an explicit Render one-off job
-before deploying the web service; do not substitute `migrate dev`, `db push`, or
-`migrate reset`.
+Do not substitute `migrate dev`, `db push`, or `migrate reset` for `npm run prisma:migrate:deploy`.
 
 ## Database connections
 

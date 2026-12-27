@@ -1,7 +1,7 @@
-import { apiRequest } from "./apiClient.js";
+import { apiRequest, apiRequestAll } from "./apiClient.js";
 
 export function getAssignments() {
-  return apiRequest("/api/assignments?limit=100&sort=due_asc");
+  return apiRequestAll("/api/assignments?sort=due_asc", "assignments");
 }
 export function getAssignment(assignmentId) {
   return apiRequest(`/api/assignments/${assignmentId}`);

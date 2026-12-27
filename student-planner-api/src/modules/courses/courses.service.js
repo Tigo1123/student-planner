@@ -14,7 +14,7 @@ export function listCourses(userId, query) {
   return prisma.course.findMany({
     where: { userId, ...(archivedAt !== undefined ? { archivedAt } : {}) },
     include: query.withCounts ? { _count: counts } : undefined,
-    orderBy: [{ archivedAt: "asc" }, { name: "asc" }],
+    orderBy: [{ archivedAt: "asc" }, { name: "asc" }, { id: "asc" }],
     take: query.limit,
     skip: query.offset,
   });
@@ -44,6 +44,11 @@ export async function updateCourse(userId, id, input) {
 export async function archiveCourse(userId, id) {
   await requireOwnedCourse(userId, id);
   return prisma.course.update({ where: { id }, data: { archivedAt: new Date() }, include: { _count: counts } });
+}
+
+export async function restoreCourse(userId, id) {
+  await requireOwnedCourse(userId, id);
+  return prisma.course.update({ where: { id }, data: { archivedAt: null }, include: { _count: counts } });
 }
 
 export async function deleteCourse(userId, id) {

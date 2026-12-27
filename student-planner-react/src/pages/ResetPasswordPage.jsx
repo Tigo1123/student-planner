@@ -31,7 +31,7 @@ export default function ResetPasswordPage() {
       navigate("/login", { replace: true, state: { passwordReset: true } });
     } catch (e) {
       if (e.code === "INVALID_RESET_TOKEN") setInvalid(true);
-      setError(e.details?.map(item => item.message).join(" ") || e.message);
+      setError(e.message);
     } finally { lock.current = false; setBusy(false); }
   }
   return <AuthLayout eyebrow="A secure fresh start" title="Reset your password" description="Choose a new password to get back to your academic workspace.">

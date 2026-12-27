@@ -18,7 +18,7 @@ export default function ForgotPasswordPage() {
     try {
       await forgotPassword(email.trim());
       setSent(true);
-    } catch (e) { setError(e.details?.map(item => item.message).join(" ") || e.message); }
+    } catch (e) { setError(e.message); }
     finally { lock.current = false; setBusy(false); }
   }
   return <AuthLayout eyebrow="Let’s get you back" title="Forgot your password?" description="A fresh password, and back to your plans.">
