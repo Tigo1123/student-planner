@@ -22,7 +22,7 @@
     "verify:password-recovery": "node scripts/password-recovery-integration-check.js"
   },
   "dependencies": {
-    "@prisma/client": "^6.19.0",
+    "@prisma/client": "6.19.3",
     "bcryptjs": "^3.0.2",
     "cloudinary": "^2.10.0",
     "cookie-parser": "^1.4.7",
@@ -37,6 +37,12 @@
     "zod": "^4.1.12"
   },
   "devDependencies": {
-    "prisma": "^6.19.0"
+    "prisma": "6.19.3"
+  },
+  "overrides": {
+    "@prisma/config": {
+      "deepmerge-ts": "8.0.3",
+      "effect": "3.22.6"
+    }
   }
 }
