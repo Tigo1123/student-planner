@@ -60,8 +60,8 @@ export function AuthProvider({ children }) {
   }
 
   function updateUser(nextUser) {
-    setUser(nextUser);
-    return nextUser;
+    // Merge, so a response with fewer fields cannot drop ones that routing depends on.
+    setUser((current) => (current && nextUser ? { ...current, ...nextUser } : nextUser));
   }
 
   const value = useMemo(() => ({
