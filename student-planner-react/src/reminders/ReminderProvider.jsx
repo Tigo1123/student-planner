@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   deleteReminder as deleteApi,
   dismissReminder as dismissApi,
@@ -8,30 +8,37 @@ import {
 import { useAuth } from "../auth/authContext.js";
 import { ReminderContext } from "./reminderContext.js";
 
+const EMPTY = { userId: null, due: [], upcoming: [], error: "" };
+
 export function ReminderProvider({ children }) {
-  const { isAuthenticated } = useAuth();
-  const [due, setDue] = useState([]);
-  const [upcoming, setUpcoming] = useState([]);
-  const [error, setError] = useState("");
+  const { user } = useAuth();
+  const userId = user?.id ?? null;
+  // Reminders are stored with their owner, so they are never shown to the next user.
+  const [data, setData] = useState(EMPTY);
+  const currentUserId = useRef(userId);
   const [panelOpen, setPanelOpen] = useState(false);
 
   const refresh = useCallback(async () => {
-    if (!isAuthenticated) return;
+    if (!userId) return;
+    const update = (changes) => {
+      // Ignore a reply that arrives after the account changed.
+      if (currentUserId.current !== userId) return;
+      setData((previous) => ({ ...(previous.userId === userId ? previous : EMPTY), ...changes, userId }));
+    };
     try {
       const [dueResponse, upcomingResponse] = await Promise.all([
         getDueReminders(),
         getReminders("upcoming"),
       ]);
-      setDue(dueResponse.reminders);
-      setUpcoming(upcomingResponse.reminders);
-      setError("");
+      update({ due: dueResponse.reminders, upcoming: upcomingResponse.reminders, error: "" });
     } catch (nextError) {
-      setError(nextError.message);
+      update({ error: nextError.message });
     }
-  }, [isAuthenticated]);
+  }, [userId]);
 
   useEffect(() => {
-    if (!isAuthenticated) return undefined;
+    currentUserId.current = userId;
+    if (!userId) return undefined;
     const initialRefresh = window.setTimeout(refresh, 0);
     const interval = window.setInterval(refresh, 60000);
     const handleFocus = () => refresh();
@@ -45,8 +52,9 @@ export function ReminderProvider({ children }) {
       window.clearInterval(interval);
       window.removeEventListener("focus", handleFocus);
       document.removeEventListener("visibilitychange", handleVisibility);
+      setPanelOpen(false);
     };
-  }, [isAuthenticated, refresh]);
+  }, [userId, refresh]);
 
   async function dismiss(id) {
     await dismissApi(id);
@@ -57,9 +65,10 @@ export function ReminderProvider({ children }) {
     await refresh();
   }
 
+  const { due, upcoming, error } = data.userId === userId ? data : EMPTY;
   const value = {
-    due: isAuthenticated ? due : [],
-    upcoming: isAuthenticated ? upcoming : [],
+    due,
+    upcoming,
     error,
     panelOpen,
     setPanelOpen,
