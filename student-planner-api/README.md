@@ -23,10 +23,13 @@ After an authenticated user confirms the prompt, legacy `planner_tasks` and
 `planner_events` data can be imported once from that browser. PostgreSQL is the
 primary planner store after migration.
 
-Development uses a `SameSite=Lax` cookie. Production uses an HttpOnly,
-`SameSite=None`, Secure cookie so the Render Static Site can call the Render backend.
-Production state-changing requests must also carry an `Origin` matching
-`FRONTEND_ORIGIN`.
+### Session cookie
+
+The session cookie is HttpOnly and `SameSite=Lax`, and also Secure in production. Browsers do not
+send a Lax cookie with requests to another site, and two `onrender.com` subdomains are different
+sites. In production the browser must therefore call the API through the frontend's own address,
+which forwards `/api/*` to the API. Production state-changing requests must also carry an `Origin`
+matching `FRONTEND_ORIGIN`.
 
 ## Production deployment: Render API and PostgreSQL
 
@@ -51,8 +54,9 @@ Production state-changing requests must also carry an `Origin` matching
 6. Use `npm start` as the start command and `/api/health` as the health-check path.
 7. Deploy, then confirm `https://<render-service>/api/health` returns
    `{ "status": "ok" }`.
-8. Deploy `student-planner-react` as a Render Static Site with `VITE_API_URL` set to the exact
-   HTTPS Render service origin.
+8. Deploy `student-planner-react` as a Render Static Site with `VITE_API_URL` set to the static
+   site's **own** HTTPS origin, not the API's, and a rewrite from `/api/*` to
+   `https://<render-service>/api/*`. See "Session cookie" and the frontend README.
 9. After the final frontend domain is known, set `FRONTEND_ORIGIN` to that exact
    origin and redeploy or restart the backend.
 10. Verify registration, login, logout, session restoration, and per-user planner

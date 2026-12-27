@@ -189,8 +189,6 @@ function PlannerPage() {
   }
 
   async function handleLogout() {
-    setTasks([]);
-    setEvents([]);
     await logout();
     navigate("/login", { replace: true });
   }

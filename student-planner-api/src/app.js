@@ -18,6 +18,12 @@ import { deadlinesRouter } from "./modules/deadlines/deadlines.routes.js";
 import { academicRouter } from "./modules/academic/academic.routes.js";
 import { profileRouter } from "./modules/profile/profile.routes.js";
 
+// PostgreSQL text cannot store a null character, so treat it as unreadable input.
+function rejectNullCharacters(_key, value) {
+  if (typeof value === "string" && value.includes("\0")) throw new SyntaxError("Null characters are not allowed.");
+  return value;
+}
+
 export const app = express();
 
 app.disable("x-powered-by");
@@ -29,7 +35,7 @@ app.use(cors({
   methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
   allowedHeaders: ["Content-Type"],
 }));
-app.use(express.json({ limit: "256kb" }));
+app.use(express.json({ limit: "256kb", reviver: rejectNullCharacters }));
 app.use(cookieParser());
 app.use(verifyRequestOrigin);
 

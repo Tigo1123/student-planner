@@ -19,9 +19,16 @@ remain in the API's HttpOnly session cookie and are never read by this app.
 - Root directory: `student-planner-react`
 - Build command: `npm run build`
 - Output directory: `dist`
-- Environment variable: `VITE_API_URL=https://<render-service-domain>`
+- Environment variable: `VITE_API_URL=https://<static-site-domain>`, this site's own address
 
-Configure Render's rewrite rule from `/*` to `/index.html`, so direct visits to
+Add these Render rewrite rules, in this order:
+
+1. `/api/*` to `https://<render-service-domain>/api/*`
+2. `/*` to `/index.html`
+
+The first makes API requests same-site, which the `SameSite=Lax` session cookie needs. Do not point
+`VITE_API_URL` at the API service: the browser would then not send the cookie, and sign-in would
+not last. The second lets direct visits to
 `/login`, `/register`, `/forgot-password`, `/reset-password`, `/onboarding`, and `/app` work with React Router. Set
 `VITE_API_URL` for Production (and any Preview environment you intend to test),
 then redeploy after changing it because Vite embeds the value at build time.

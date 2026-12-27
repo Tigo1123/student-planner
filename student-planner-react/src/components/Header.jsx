@@ -5,6 +5,7 @@ import ReminderBell from "./reminders/ReminderBell.jsx";
 import ReminderPanel from "./reminders/ReminderPanel.jsx";
 import DueReminderBanner from "./reminders/DueReminderBanner.jsx";
 import { useReminders } from "../reminders/reminderContext.js";
+import { LOGOUT_FAILED_MESSAGE } from "../auth/authApi.js";
 import { useAuth } from "../auth/authContext.js";
 import EditProfileDialog from "./profile/EditProfileDialog.jsx";
 import ProfileHeader from "./profile/ProfileHeader.jsx";
@@ -27,7 +28,7 @@ function Header({ todayKey, user, onLogout }) {
     try {
       await onLogout();
     } catch {
-      setLogoutError("Could not contact the server. You have been signed out locally.");
+      setLogoutError(LOGOUT_FAILED_MESSAGE);
     } finally {
       setLoggingOut(false);
     }
@@ -54,8 +55,7 @@ function Header({ todayKey, user, onLogout }) {
 
       <div className="user-menu">
         <ReminderBell />
-        <button className="settings-button" type="button" onClick={() => setAccountOpen(true)} aria-label="Open account settings"><span aria-hidden="true">⚙</span></button>
-        {logoutError && <span className="sr-only" role="alert">{logoutError}</span>}
+        <button className="settings-button" type="button" onClick={() => { setLogoutError(""); setAccountOpen(true); }} aria-label="Open account settings"><span aria-hidden="true">⚙</span></button>
       </div>
       <DueReminderBanner />
       {panelOpen && <ReminderPanel />}
