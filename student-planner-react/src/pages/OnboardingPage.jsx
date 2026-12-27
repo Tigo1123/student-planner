@@ -19,14 +19,12 @@ export default function OnboardingPage() {
   const [busy, setBusy] = useState(false);
   const [course, setCourse] = useState(EMPTY_COURSE);
   const [addingClass, setAddingClass] = useState(false);
-  const [expired, setExpired] = useState(false);
   const [conflict, setConflict] = useState(false);
   const lock = useRef(false);
   const heading = useRef(null);
 
   function showError(e) {
     setError([e.message, ...(e.details || []).map(d => d.message)].join(" "));
-    if (e.code === "UNAUTHENTICATED") setExpired(true);
     if (e.code === "ONBOARDING_CONFLICT") setConflict(true);
   }
   useEffect(() => {
@@ -48,7 +46,7 @@ export default function OnboardingPage() {
   useEffect(() => { heading.current?.focus(); }, [draft?.step]);
 
   async function save(next, finish = false) {
-    if (lock.current || expired || conflict) return false;
+    if (lock.current || conflict) return false;
     lock.current = true;
     setBusy(true);
     setError("");
@@ -81,11 +79,11 @@ export default function OnboardingPage() {
     save({ ...draft, step });
   }
   return <main className="onboarding-page"><aside className="onboarding-intro"><span className="auth-brand">Student Planner</span><p className="eyebrow eyebrow--light">A little planning. More possibility.</p><h2>Make space for what matters.</h2><p>Your courses, your schedule, your next chapter.</p><img src={study} alt="" /></aside><section className="onboarding-card" aria-busy={busy}>
-    {error && <div role="alert" className="auth-error"><p>{error}</p>{expired ? <a href="/login">Sign in again</a> : <button type="button" className="outline-button" onClick={() => window.location.reload()}>Reload saved setup</button>}</div>}
+    {error && <div role="alert" className="auth-error"><p>{error}</p><button type="button" className="outline-button" onClick={() => window.location.reload()}>Reload saved setup</button></div>}
     {!draft ? <p role="status">{error ? "Your setup could not be loaded." : "Loading your saved setup…"}</p> : <>
       <p className="eyebrow">Step {draft.step + 1} of 5 · About 3 minutes</p><progress aria-label="Onboarding progress" max="5" value={draft.step + 1} />
       <h1 ref={heading} tabIndex="-1">{TITLES[draft.step]}</h1>
-      <fieldset className="onboarding-fields" disabled={busy || expired || conflict}>
+      <fieldset className="onboarding-fields" disabled={busy || conflict}>
       {draft.step === 0 && <><p>Manage your courses, tasks, assignments, exams, timetable, deadlines, and academic progress in one calm workspace.</p><p>Start with the essentials. You can add more and make changes later.</p><button className="primary-button" onClick={() => move(1)}>Get Started</button></>}
       {draft.step === 1 && <><p>Set your term and add the courses you want to plan for. All fields except course name and code are optional.</p><div className="course-form__grid">{field("semester", "Current semester or term", 60)}{field("academicYear", "Academic year", 20)}{field("program", "Program / major (optional)", 120)}{field("yearOfStudy", "Year of study (optional)", 30)}</div>
       <h2>Initial courses <small>({draft.courses.length}/20)</small></h2>
