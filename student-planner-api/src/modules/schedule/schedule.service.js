@@ -1,5 +1,6 @@
 import { prisma } from "../../config/database.js";
 import { notFound } from "../../utils/apiValidation.js";
+import { isTransactionConflict } from "../../utils/databaseErrors.js";
 import { HttpError } from "../../utils/httpError.js";
 import { requireOwnedCourse } from "../courses/courses.service.js";
 
@@ -21,7 +22,7 @@ export async function ensureNoOverlap(database, userId, input, excludeId) {
 
 function scheduleConflict(error) {
   if (error instanceof HttpError) throw error;
-  if (error?.code === "P2034") throw new HttpError(409, "SCHEDULE_CONFLICT", "Class schedule changed concurrently. Please try again.");
+  if (isTransactionConflict(error)) throw new HttpError(409, "SCHEDULE_CONFLICT", "Class schedule changed concurrently. Please try again.");
   throw error;
 }
 

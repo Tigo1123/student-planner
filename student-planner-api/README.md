@@ -77,7 +77,8 @@ Do not substitute `migrate dev`, `db push`, or `migrate reset` for `npm run pris
 
 ## Database connections
 
-The app connects with `DATABASE_URL` and Prisma's migration commands connect with `DIRECT_URL`:
+The app connects with `DATABASE_URL` (`src/config/database.js`) and Prisma's migration commands connect
+with `DIRECT_URL` (`prisma.config.js`):
 
 ```bash
 DATABASE_URL="postgresql://USER:PASSWORD@ENDPOINT-pooler.REGION.aws.neon.tech/DATABASE?sslmode=require"
@@ -89,7 +90,7 @@ behind after the command ends, and the next deploy or restart then fails with a 
 connection releases it when the command disconnects.
 
 Set `DIRECT_URL` in the hosting environment **before** deploying this version. Without it
-`prisma migrate deploy` stops with an error and the API does not start. Never commit real values.
+`prisma migrate deploy` stops with an error and the deploy fails. Never commit real values.
 
 ## Production test plan
 

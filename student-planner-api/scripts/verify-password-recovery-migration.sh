@@ -10,7 +10,11 @@ cp prisma/schema.prisma "$recovery_tmp/schema.prisma"
 mkdir "$recovery_tmp/migrations"
 cp prisma/migrations/migration_lock.toml "$recovery_tmp/migrations/"
 for migration in prisma/migrations/202608* prisma/migrations/20260909*; do cp -r "$migration" "$recovery_tmp/migrations/"; done
-npx prisma migrate deploy --schema "$recovery_tmp/schema.prisma"
+# prisma.config.js points at the real migrations, so the copy needs its own configuration.
+cat > "$recovery_tmp/prisma.config.mjs" <<CONFIG
+export default { schema: "$recovery_tmp/schema.prisma", migrations: { path: "$recovery_tmp/migrations" }, datasource: { url: process.env.DIRECT_URL } };
+CONFIG
+npx prisma migrate deploy --config "$recovery_tmp/prisma.config.mjs"
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "INSERT INTO users (id,name,email,\"passwordHash\",\"updatedAt\",\"onboardingCompleted\") VALUES ('00000000-0000-4000-8000-000000000001','Existing recovery user','recovery-migration@example.com','preserved-password-hash',NOW(),true)"
 npm run prisma:migrate:deploy
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
@@ -20,4 +24,4 @@ END $$;
 DELETE FROM users WHERE email='recovery-migration@example.com';
 SQL
 npx prisma migrate status
-npx prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --exit-code
+npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
