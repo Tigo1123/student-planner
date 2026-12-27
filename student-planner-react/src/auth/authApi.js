@@ -14,6 +14,8 @@ export function loginUser(credentials) {
   });
 }
 
+export const LOGOUT_FAILED_MESSAGE = "Could not sign you out. You are still signed in. Check your connection and try again.";
+
 export function logoutUser() {
   return apiRequest("/api/auth/logout", { method: "POST" });
 }

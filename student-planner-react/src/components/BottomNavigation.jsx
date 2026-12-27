@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { LOGOUT_FAILED_MESSAGE } from "../auth/authApi.js";
 import { useAuth } from "../auth/authContext.js";
 import CourseDialog from "./courses/CourseDialog.jsx";
 import UserAvatar from "./profile/UserAvatar.jsx";
@@ -28,7 +29,7 @@ function BottomNavigation({ onQuickAdd }) {
       await logout();
       navigate("/login", { replace: true });
     } catch {
-      setLogoutError("You have been signed out locally.");
+      setLogoutError(LOGOUT_FAILED_MESSAGE);
     } finally {
       setLoggingOut(false);
     }
@@ -40,7 +41,7 @@ function BottomNavigation({ onQuickAdd }) {
       <Link to="/app#calendar"><span aria-hidden="true">□</span>Calendar</Link>
       <button className="floating-add" type="button" onClick={() => onQuickAdd ? onQuickAdd() : setSheet("add")} aria-label="Quick Add">+</button>
       <button type="button" onClick={() => setSheet("academics")}><span aria-hidden="true">▤</span>Academics</button>
-      <button type="button" onClick={() => setSheet("more")}><span aria-hidden="true">•••</span>More</button>
+      <button type="button" onClick={() => { setLogoutError(""); setSheet("more"); }}><span aria-hidden="true">•••</span>More</button>
     </nav>
     {sheet && <CourseDialog sectionLabel="Navigation" title={sheet === "academics" ? "Academics" : sheet === "add" ? "Quick Add" : "More"} onClose={() => setSheet(null)}>
       {sheet === "more" ? <div className="mobile-more-sheet">

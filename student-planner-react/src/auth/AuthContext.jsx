@@ -78,11 +78,9 @@ export function AuthProvider({ children }) {
   }
 
   async function logout() {
-    try {
-      await logoutUser();
-    } finally {
-      setUser(null);
-    }
+    // Only the server can end the session: its cookie is HttpOnly. If this fails, stay signed in.
+    await logoutUser();
+    setUser(null);
   }
 
   function updateUser(nextUser) {
