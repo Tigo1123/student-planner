@@ -3,6 +3,8 @@ set -euo pipefail
 : "${DATABASE_URL:?Set DATABASE_URL to an EMPTY disposable test database}"
 # This script only accepts the dedicated local onboarding test database.
 case "$DATABASE_URL" in postgresql://taj@127.0.0.1:55439/onboarding_test) ;; *) echo 'Use the isolated onboarding_test database on port 55439.'; exit 1;; esac
+# Prisma migrates through DIRECT_URL; never let one from .env point past the check above.
+export DIRECT_URL="$DATABASE_URL"
 if [ "$(psql "$DATABASE_URL" -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema='public'")" != 0 ]; then echo 'Database must be empty'; exit 1; fi
 migration_tmp=$(mktemp -d /tmp/onboarding-migration.XXXXXX)
 cp prisma/schema.prisma "$migration_tmp/schema.prisma"
