@@ -80,7 +80,7 @@ function AssignmentsPage() {
       if (sort === "priority") return priorityRank[b.priority] - priorityRank[a.priority] || a.dueDate.localeCompare(b.dueDate) || a.title.localeCompare(b.title);
       if (sort === "course") return (a.course?.name || "").localeCompare(b.course?.name || "") || a.dueDate.localeCompare(b.dueDate) || a.title.localeCompare(b.title);
       if (sort === "title") return a.title.localeCompare(b.title) || a.dueDate.localeCompare(b.dueDate);
-      return a.dueDate.localeCompare(b.dueDate) || a.title.localeCompare(b.title);
+      return a.completed - b.completed || a.dueDate.localeCompare(b.dueDate) || a.title.localeCompare(b.title); // Finished work goes last.
     });
   }, [assignments, todayKey, search, courseFilter, priorityFilter, statusFilter, dateFilter, sort]);
 
@@ -90,7 +90,7 @@ function AssignmentsPage() {
   async function openDetails(assignment) {
     setSelected(assignment); setDialog("details"); setActionError("");
     try { const response = await getAssignment(assignment.id); setSelected(response.assignment); }
-    catch (nextError) { setActionError(nextError.message); }
+    catch (nextError) { if (nextError.code !== "NETWORK_ERROR") setActionError(nextError.message); }
   }
   async function save(values) {
     setSubmitting(true); setActionError("");

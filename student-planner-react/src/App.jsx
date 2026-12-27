@@ -11,6 +11,7 @@ import AssignmentsPage from "./pages/AssignmentsPage.jsx";
 import ExamsPage from "./pages/ExamsPage.jsx";
 import TimetablePage from "./pages/TimetablePage.jsx";
 import DeadlinesPage from "./pages/DeadlinesPage.jsx";
+import OfflineBanner from "./components/OfflineBanner.jsx";
 import PwaInstallPrompt from "./components/PwaInstallPrompt.jsx";
 
 function App() {
@@ -34,6 +35,7 @@ function App() {
       </Route>
       <Route path="*" element={<Navigate to="/app" replace />} />
     </Routes>
+    <OfflineBanner />
     <PwaInstallPrompt />
     </>
   );

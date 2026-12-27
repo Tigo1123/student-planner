@@ -34,12 +34,12 @@ export function findNextClass(items, now = new Date()) {
   let best = null;
 
   for (const item of items) {
-    const dayOffset = (WEEKDAYS.indexOf(item.dayOfWeek) - todayIndex + 7) % 7;
-    let minutesAway = dayOffset * 1440 + timeToMinutes(item.startTime) - minute;
-    if (minutesAway <= 0) minutesAway += 7 * 1440;
+    let dayOffset = (WEEKDAYS.indexOf(item.dayOfWeek) - todayIndex + 7) % 7;
+    if (dayOffset === 0 && timeToMinutes(item.startTime) <= minute) dayOffset = 7; // Already started: next week.
+    const minutesAway = dayOffset * 1440 + timeToMinutes(item.startTime) - minute;
 
     if (!best || minutesAway < best.minutesAway || (minutesAway === best.minutesAway && compareScheduleTieBreaker(item, best.item) < 0)) {
-      best = { item, minutesAway, dayOffset: Math.floor(minutesAway / 1440) };
+      best = { item, minutesAway, dayOffset };
     }
   }
 

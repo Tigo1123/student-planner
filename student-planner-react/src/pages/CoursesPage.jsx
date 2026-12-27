@@ -74,7 +74,7 @@ function CoursesPage() {
   async function openDetails(course) {
     setSelectedCourse(course); setDialog("details"); setDetailsLoading(true); setDetailsError("");
     try { const response = await getCourse(course.id); setSelectedCourse(response.course); }
-    catch (nextError) { setDetailsError(nextError.message); }
+    catch (nextError) { if (nextError.code !== "NETWORK_ERROR") setDetailsError(nextError.message); } // Offline, the list already has the main details.
     finally { setDetailsLoading(false); }
   }
   async function saveCourse(values) {
