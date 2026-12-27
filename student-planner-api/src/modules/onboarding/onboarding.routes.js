@@ -2,6 +2,7 @@ import { Router } from "express";
 import { prisma } from "../../config/database.js";
 import { requireAuth } from "../../middleware/auth.js";
 import { requireInput } from "../../utils/apiValidation.js";
+import { isTransactionConflict } from "../../utils/databaseErrors.js";
 import { HttpError } from "../../utils/httpError.js";
 import { findSafeUserById } from "../users/user.service.js";
 import { createCourse } from "../courses/courses.service.js";
@@ -50,8 +51,7 @@ onboardingRouter.post("/complete", async (req, res) => {
       }, { timeout: 15000, isolationLevel: "Serializable" });
       break;
     } catch (error) {
-      const retryable = error?.code === "P2034" || (error?.code === "P2010" && ["40001", "40P01"].includes(error.meta?.code));
-      if (!retryable) throw error;
+      if (!isTransactionConflict(error)) throw error;
       if (attempt === 2) throw conflict();
     }
   }
