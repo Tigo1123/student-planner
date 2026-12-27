@@ -5,7 +5,7 @@ import AuthLayout from "../components/AuthLayout.jsx";
 import { useAuth } from "../auth/authContext.js";
 
 function LoginPage() {
-  const { login } = useAuth();
+  const { login, sessionExpired } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [email, setEmail] = useState("");
@@ -40,6 +40,7 @@ function LoginPage() {
       description="Continue planning your studies and school days."
     >
       {location.state?.passwordReset && <p role="status" className="auth-success">Your password has been reset. Sign in with your new password.</p>}
+      {sessionExpired && <p role="status" className="auth-success">Your session has expired. Sign in again to continue.</p>}
       <form className="auth-form" onSubmit={handleSubmit} noValidate>
         <div className="auth-field">
           <label htmlFor="login-email">Email</label>

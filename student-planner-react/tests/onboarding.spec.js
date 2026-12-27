@@ -102,7 +102,8 @@ test("optional setup can be skipped, errors keep current step and expired sessio
   await expect(page.getByText("0 courses added")).toBeVisible();
   state.expired = true;
   await page.getByRole("button", { name: "Go to Dashboard" }).click();
-  await expect(page.getByRole("link", { name: "Sign in again" })).toBeVisible();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByText("Your session has expired. Sign in again to continue.")).toBeVisible();
 });
 test("logged out direct navigation uses existing authentication flow", async ({ page }) => {
   await page.route("http://127.0.0.1:4000/api/**", route => route.fulfill({ status: 401, json: { error: { code: "UNAUTHENTICATED" } } }));

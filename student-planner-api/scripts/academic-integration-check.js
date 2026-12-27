@@ -61,6 +61,8 @@ try {
   const webp = await sharp({ create: { width: 48, height: 48, channels: 3, background: "#7c3aed" } }).webp().toBuffer();
   const firstAvatar = await avatarUpload(a.cookie, jpeg, "image/jpeg");
   assert((firstAvatar.user.profileImageUrl?.startsWith("http://") || firstAvatar.user.profileImageUrl?.startsWith("https://")) && !firstAvatar.user.profileImagePublicId, "Avatar upload response is unsafe or incomplete");
+  const sameUser = (user, label) => assert(JSON.stringify(Object.keys(user).sort()) === JSON.stringify(Object.keys(a.payload.user).sort()) && user.onboardingCompleted === false, `${label} must return the same user fields as sign-in`);
+  sameUser(firstAvatar.user, "Avatar upload");
   const persistedAvatar = await request("/api/auth/me", { cookie: a.cookie });
   assert(persistedAvatar.user.profileImageUrl === firstAvatar.user.profileImageUrl, "Avatar did not persist through auth restoration");
   const secondSession = await request("/api/auth/login", { method: "POST", body: JSON.stringify({ email: a.payload.user.email, password: "test-password-123" }) });
@@ -75,6 +77,7 @@ try {
   assert(noFile.status === 400, "Avatar upload without a file should be rejected");
   await avatarUpload(null, jpeg, "image/jpeg", 401);
   const removedAvatar = await request("/api/users/me/avatar", { cookie: a.cookie, method: "DELETE" });
+  sameUser(removedAvatar.user, "Avatar removal");
   assert(removedAvatar.user.profileImageUrl === null, "Avatar removal did not restore initials state");
 
   const course = (await post("/api/courses", a.cookie, {
@@ -82,6 +85,9 @@ try {
     semester: "Semester 1", academicYear: "2026/2027", color: "#7C3AED", icon: "database",
   })).course;
   assert(course.code === "CSC 304" && !course.userId, "Course normalization or serialization failed");
+  const renamedCourse = (await patch(`/api/courses/${course.id}`, a.cookie, { name: "Databases" })).course;
+  assert(renamedCourse.color === "#7c3aed" && renamedCourse.icon === "database", "Renaming a course must keep its color and icon");
+  await patch(`/api/courses/${course.id}`, a.cookie, { name: course.name });
   const duplicate = (await post("/api/courses", a.cookie, {
     name: "Database Systems", code: "CSC 304", color: "#7c3aed", icon: "database",
   })).course;

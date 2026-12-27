@@ -38,11 +38,7 @@ export async function replaceProfileAvatar(userId, file) {
   const uploaded = await uploadAvatar(normalized, userId);
   let user;
   try {
-    user = await prisma.user.update({
-      where: { id: userId },
-      data: { profileImageUrl: uploaded.url, profileImagePublicId: uploaded.publicId },
-      select: { id: true, name: true, email: true, profileImageUrl: true, createdAt: true, updatedAt: true },
-    });
+    user = await updateSafeUser(userId, { profileImageUrl: uploaded.url, profileImagePublicId: uploaded.publicId });
   } catch (error) {
     await deleteAvatar(uploaded.publicId).catch(() => undefined);
     throw error;
@@ -53,11 +49,7 @@ export async function replaceProfileAvatar(userId, file) {
 
 export async function removeProfileAvatar(userId) {
   const old = await profileWithStorage(userId);
-  const user = await prisma.user.update({
-    where: { id: userId },
-    data: { profileImageUrl: null, profileImagePublicId: null },
-    select: { id: true, name: true, email: true, profileImageUrl: true, createdAt: true, updatedAt: true },
-  });
+  const user = await updateSafeUser(userId, { profileImageUrl: null, profileImagePublicId: null });
   if (old?.profileImagePublicId) deleteAvatar(old.profileImagePublicId).catch(() => console.warn("Avatar cleanup failed after removal.", { userId }));
   return user;
 }

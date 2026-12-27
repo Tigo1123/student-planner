@@ -4,6 +4,7 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 import helmet from "helmet";
 import { env } from "./config/env.js";
+import { createRenderTrustProxy } from "./config/trustProxy.js";
 import { errorHandler, notFound } from "./middleware/errorHandler.js";
 import { authRouter } from "./modules/auth/auth.routes.js";
 import { plannerRouter } from "./modules/planner/planner.routes.js";
@@ -20,7 +21,7 @@ import { profileRouter } from "./modules/profile/profile.routes.js";
 export const app = express();
 
 app.disable("x-powered-by");
-if (env.NODE_ENV === "production") app.set("trust proxy", 1);
+if (env.NODE_ENV === "production") app.set("trust proxy", createRenderTrustProxy());
 app.use(helmet());
 app.use(cors({
   origin: env.FRONTEND_ORIGIN,
