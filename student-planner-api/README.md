@@ -135,3 +135,21 @@ Run `npm test` and `npm run verify:password-recovery` with a disposable PostgreS
 database. The integration test intercepts Resend calls in memory; it sends no
 external emails. `scripts/verify-password-recovery-migration.sh` verifies the
 migration against a pre-existing account in its guarded disposable database.
+
+## Client IP addresses behind Render
+
+Rate limits use the client address resolved by `src/config/trustProxy.js`. A request sent
+directly to the Render service arrives as `<client-supplied>, client, Cloudflare, 10.x`, so
+only the socket, Render's internal proxies, and the Cloudflare hop in front of them are
+trusted. Do not replace this with `trust proxy: true`: clients could forge their address.
+
+After a deploy, check through the frontend origin that the limiter sees your own address:
+
+```bash
+WEB=https://<frontend-host>
+IP=$(curl -4 -s $WEB/cdn-cgi/trace | sed -n 's/^ip=//p')
+printf %s "$IP" | sha256sum | cut -c1-12 | tr -d '\n' | base64
+curl -4 -s -o /dev/null -D - -X POST -H "Origin: $WEB" -H 'Content-Type: application/json' -d '{}' $WEB/api/auth/login | grep -i ratelimit-policy
+```
+
+The first value must equal `pk=:...:` in the second.
