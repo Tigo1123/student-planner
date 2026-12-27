@@ -10,7 +10,8 @@ let providerFails = false;
 globalThis.fetch = (url, options) => {
   if (url === "https://api.resend.com/emails") {
     if (providerFails) return Promise.resolve({ ok: false });
-    emails.push(JSON.parse(options.body));
+    const message = JSON.parse(options.body);
+    if (message.subject.startsWith("Reset")) emails.push(message); // Registration and sign-in also send email.
     return Promise.resolve({ ok: true });
   }
   return originalFetch(url, options);

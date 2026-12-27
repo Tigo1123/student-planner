@@ -1,3 +1,4 @@
+import Logo from "../components/Logo.jsx";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../auth/authContext.js";
 import { apiRequest } from "../api/apiClient.js";
@@ -78,7 +79,7 @@ export default function OnboardingPage() {
     if (hasUnsavedCourse) { setError("Add your course or clear the course fields before continuing."); return; }
     save({ ...draft, step });
   }
-  return <main className="onboarding-page"><aside className="onboarding-intro"><span className="auth-brand">Student Planner</span><p className="eyebrow eyebrow--light">A little planning. More possibility.</p><h2>Make space for what matters.</h2><p>Your courses, your schedule, your next chapter.</p><img src={study} alt="" /></aside><section className="onboarding-card" aria-busy={busy}>
+  return <main className="onboarding-page"><aside className="onboarding-intro"><span className="auth-brand"><Logo size={42} />Student Planner</span><p className="eyebrow eyebrow--light">A little planning. More possibility.</p><h2>Make space for what matters.</h2><p>Your courses, your schedule, your next chapter.</p><img src={study} alt="" /></aside><section className="onboarding-card" aria-busy={busy}>
     {error && <div role="alert" className="auth-error"><p>{error}</p><button type="button" className="outline-button" onClick={() => window.location.reload()}>Reload saved setup</button></div>}
     {!draft ? <p role="status">{error ? "Your setup could not be loaded." : "Loading your saved setup…"}</p> : <>
       <p className="eyebrow">Step {draft.step + 1} of 5 · About 3 minutes</p><progress aria-label="Onboarding progress" max="5" value={draft.step + 1} />

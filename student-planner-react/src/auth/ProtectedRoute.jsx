@@ -1,4 +1,5 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
+import Logo from "../components/Logo.jsx";
 import { useAuth } from "./authContext.js";
 
 export function ProtectedRoute({ onboarding = false }) {
@@ -40,7 +41,7 @@ function ConnectionErrorScreen() {
   return (
     <main className="auth-loading">
       <div className="auth-loading__brand" aria-hidden="true">
-        <span className="auth-loading__logo">SP</span>
+        <Logo size={76} />
       </div>
       <div className="auth-loading__content" role="alert">
         <h1>Can’t connect to Student Planner</h1>
@@ -59,7 +60,7 @@ function AuthLoadingScreen() {
       aria-busy="true"
     >
       <div className="auth-loading__brand" aria-hidden="true">
-        <span className="auth-loading__logo">SP</span>
+        <Logo size={76} />
         <span className="auth-loading__pulse" />
       </div>
 

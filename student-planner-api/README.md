@@ -199,3 +199,25 @@ rewrite, `CF-Connecting-IP` and `True-Client-IP` hold a proxy address, and the c
 caller can send a matching `X-Forwarded-For` or `X-Forwarded-Host`. Do not use
 `trust proxy: true`, trust every Cloudflare address, or read one of these headers instead: clients
 could then forge their address.
+
+## Notifications
+
+- Devices that turned on notifications get a summary from 07:00 (today, overdue work, and exams in 3 or
+  7 days) and from 18:00 (tomorrow), in the person's own time zone, plus their own reminders. Nothing is
+  sent when there is nothing to say, and each summary is sent once.
+- The API sends what is due when it starts and then every minute (`src/modules/notifications`).
+- **A free Render server sleeps after 15 minutes without requests and cannot send while asleep.**
+  `.github/workflows/notifications.yml` wakes it every hour, so a message can arrive an hour or more
+  late, and this uses part of the workspace's 750 free hours a month. On an always-on server the
+  workflow is not needed.
+- GitHub pauses scheduled workflows after 60 days without repository activity.
+- No extra secret is needed: the push key pair comes from `JWT_SECRET`. After changing that secret, a
+  device receives notifications again once the person has opened the app on it.
+- Only known push services are contacted (`src/services/push.js`).
+
+## Account emails
+
+A welcome email follows registration, and a sign-in email follows a sign-in from a browser the person has
+not used before. They use the same Resend settings as password recovery. Resend delivers to other people
+only from a **verified domain**; `onboarding@resend.dev` reaches only the Resend account's own address.
+A failed email never blocks registration or sign-in; it is logged as "email delivery failed".

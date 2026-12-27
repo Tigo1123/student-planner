@@ -1,0 +1,15 @@
+# The free Render server sleeps when nobody uses it, and a sleeping server cannot send notifications.
+# Waking it is enough: it sends everything that is due when it starts.
+# GitHub pauses scheduled workflows after 60 days without repository activity. Enable it again under Actions.
+name: Wake the API for notifications
+on:
+  schedule:
+    - cron: "17 3-21 * * *" # Every hour from 03:17 to 21:17 UTC, to save free server hours at night.
+  workflow_dispatch:
+permissions: {}
+jobs:
+  wake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: curl --fail --silent --show-error --max-time 100 --retry 2 --retry-all-errors https://student-planner-1.onrender.com/api/health

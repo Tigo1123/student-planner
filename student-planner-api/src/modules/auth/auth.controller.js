@@ -1,5 +1,7 @@
 import { clearAuthCookie, setAuthCookie } from "../../utils/cookies.js";
 import { HttpError } from "../../utils/httpError.js";
+import { sendSignInEmail, sendWelcomeEmail } from "./accountEmails.js";
+import { isKnownDevice, rememberDevice } from "./knownDevice.js";
 import { findSafeUserById } from "../users/user.service.js";
 import { authenticateUser, createAuthToken, registerUser } from "./auth.service.js";
 import { loginSchema, registerSchema, validateBody } from "./auth.validation.js";
@@ -16,13 +18,17 @@ export async function register(request, response) {
   const input = requireValidBody(registerSchema, request.body);
   const user = await registerUser(input);
   setAuthCookie(response, createAuthToken(user.id));
+  rememberDevice(response, user.id);
+  void sendWelcomeEmail(user); // Not awaited: a slow email provider must not delay the account.
   response.status(201).json({ user });
 }
 
 export async function login(request, response) {
   const input = requireValidBody(loginSchema, request.body);
-  const { user, sessionVersion } = await authenticateUser(input);
+  const { user, sessionVersion, timeZone } = await authenticateUser(input);
   setAuthCookie(response, createAuthToken(user.id, sessionVersion));
+  if (!isKnownDevice(request, user.id)) void sendSignInEmail({ ...user, timeZone }, request.get("user-agent"));
+  rememberDevice(response, user.id);
   response.json({ user });
 }
 

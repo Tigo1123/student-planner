@@ -50,7 +50,8 @@ export async function createReminder(userId, input) {
 }
 export async function updateReminder(userId, id, input) {
   await getReminder(userId, id);
-  return prisma.reminder.update({ where: { id }, data: input });
+  // A new time needs a new notification.
+  return prisma.reminder.update({ where: { id }, data: input.remindAt ? { ...input, notifiedAt: null } : input });
 }
 export async function deleteReminder(userId, id) {
   await getReminder(userId, id);
