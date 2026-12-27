@@ -32,7 +32,7 @@ export async function authenticateUser({ email, password }) {
     throw new HttpError(401, "INVALID_CREDENTIALS", "Invalid email or password.");
   }
 
-  return { sessionVersion: user.sessionVersion, user: {
+  return { sessionVersion: user.sessionVersion, timeZone: user.timeZone, user: {
     id: user.id,
     onboardingCompleted: user.onboardingCompleted,
     onboardingCompletedAt: user.onboardingCompletedAt,

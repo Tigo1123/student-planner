@@ -38,4 +38,5 @@ export const loginEmailRateLimit = limiter(30, "Too many sign-in attempts.", { .
 export const forgotPasswordEmailRateLimit = limiter(3, "Too many reset requests.", { standardHeaders: false, keyGenerator: emailKey });
 
 // Requires requireAuth.
+export const testNotificationRateLimit = limiter(5, "Too many test notifications.", { keyGenerator: req => req.auth.userId });
 export const uploadRateLimit = limiter(20, "Too many photo uploads.", { keyGenerator: req => req.auth.userId });

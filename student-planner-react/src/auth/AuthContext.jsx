@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { clearSavedData } from "../api/offlineStore.js";
 import { prepareOffline } from "../api/prepareOffline.js";
 import { DATA_CHANGED_EVENT, setUnauthenticatedHandler } from "../api/apiClient.js";
+import { refreshSubscription, turnOffNotifications } from "../utils/pushNotifications.js";
 import { getCurrentUser, loginUser, logoutUser, registerUser } from "./authApi.js";
 import { AuthContext } from "./authContext.js";
 
@@ -18,6 +19,7 @@ export function AuthProvider({ children }) {
   const readyUserId = user?.onboardingCompleted ? user.id : null;
   useEffect(() => {
     if (!readyUserId || !import.meta.env.PROD) return undefined;
+    refreshSubscription();
     let timer;
     const schedule = () => {
       window.clearTimeout(timer);
@@ -100,6 +102,8 @@ export function AuthProvider({ children }) {
 
   async function logout() {
     // Only the server can end the session: its cookie is HttpOnly. If this fails, stay signed in.
+    // The next person on this device must not get this person's notifications.
+    await turnOffNotifications().catch(() => {});
     await logoutUser();
     await clearSavedData();
     setUser(null);

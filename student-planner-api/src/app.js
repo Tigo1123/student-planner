@@ -14,6 +14,7 @@ import { assignmentsRouter } from "./modules/assignments/assignments.routes.js";
 import { examsRouter } from "./modules/exams/exams.routes.js";
 import { scheduleRouter } from "./modules/schedule/schedule.routes.js";
 import { remindersRouter } from "./modules/reminders/reminders.routes.js";
+import { notificationsRouter } from "./modules/notifications/notifications.routes.js";
 import { deadlinesRouter } from "./modules/deadlines/deadlines.routes.js";
 import { academicRouter } from "./modules/academic/academic.routes.js";
 import { profileRouter } from "./modules/profile/profile.routes.js";
@@ -52,6 +53,7 @@ app.use("/api/exams", examsRouter);
 app.use("/api/schedule", scheduleRouter);
 app.use("/api/reminders", remindersRouter);
 app.use("/api/deadlines", deadlinesRouter);
+app.use("/api/notifications", notificationsRouter);
 app.use("/api/academic", academicRouter);
 app.use("/api", plannerRouter);
 

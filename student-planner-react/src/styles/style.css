@@ -2576,3 +2576,20 @@ button:disabled { cursor: not-allowed; opacity: 0.56; }
   .mobile-day-entry { grid-template-columns: 66px 1fr; }
   .mobile-day-entry > span { white-space: nowrap; }
 }
+
+/* Logo */
+.logo { flex: none; display: block; }
+.brand { gap: 10px; }
+
+/* Notifications */
+.notification-settings { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; padding: 16px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); }
+.notification-settings--prompt { border-color: var(--accent-soft); background: var(--cream); }
+.notification-settings__icon { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 13px; color: white; background: var(--primary); }
+.notification-settings h2 { font-size: 1rem; }
+.notification-settings p { margin-top: 4px; color: var(--text-secondary); font-size: 0.875rem; line-height: 1.5; }
+.notification-settings .form-error { color: var(--danger); }
+.notification-settings .notification-settings__message { color: var(--success); font-weight: 700; }
+.notification-settings__actions { display: flex; flex-wrap: wrap; gap: 9px; }
+.notification-settings__actions:not(:empty) { margin-top: 12px; }
+.notification-settings__actions button { min-height: 44px; }
+.account-menu__identity .user-avatar, .account-menu__identity .user-avatar span, .mobile-account .user-avatar, .mobile-account .user-avatar span { color: white; }

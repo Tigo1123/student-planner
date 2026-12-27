@@ -3,7 +3,7 @@ import { env } from "../config/env.js";
 export const AUTH_COOKIE_NAME = "student_planner_session";
 export const AUTH_TOKEN_TTL_SECONDS = 60 * 60 * 24 * 7;
 
-function baseCookieOptions() {
+export function baseCookieOptions() {
   const isProduction = env.NODE_ENV === "production";
   return {
     httpOnly: true,

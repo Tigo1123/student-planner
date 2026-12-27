@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { getDateDisplay } from "../utils/dateUtils.js";
+import Logo from "./Logo.jsx";
 import ReminderBell from "./reminders/ReminderBell.jsx";
 import ReminderPanel from "./reminders/ReminderPanel.jsx";
 import DueReminderBanner from "./reminders/DueReminderBanner.jsx";
@@ -37,6 +38,7 @@ function Header({ todayKey, user, onLogout }) {
   return (
     <header className="app-header">
       <Link className="brand" to="/app" aria-label="Student Planner home">
+        <Logo size={34} />
         <span>Student Planner</span>
       </Link>
 

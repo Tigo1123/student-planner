@@ -31,6 +31,9 @@ model User {
   exams            Exam[]
   classSchedules   ClassSchedule[]
   reminders        Reminder[]
+  timeZone         String?
+  pushSubscriptions PushSubscription[]
+  sentNotifications SentNotification[]
 
   @@map("users")
 }
@@ -201,6 +204,7 @@ model Reminder {
   entityId   String             @db.Uuid
   remindAt   DateTime           @db.Timestamptz(3)
   dismissed  Boolean            @default(false)
+  notifiedAt DateTime?          @db.Timestamptz(3)
   createdAt  DateTime           @default(now())
   user       User               @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -208,4 +212,30 @@ model Reminder {
   @@index([userId, dismissed, remindAt])
   @@index([entityType, entityId])
   @@map("reminders")
+}
+
+/// A browser or phone that agreed to receive notifications.
+model PushSubscription {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("push_subscriptions")
+}
+
+/// Remembers each daily summary, so it is sent only once.
+model SentNotification {
+  userId String   @db.Uuid
+  key    String
+  sentAt DateTime @default(now())
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, key])
+  @@index([sentAt])
+  @@map("sent_notifications")
 }

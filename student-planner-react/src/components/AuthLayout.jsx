@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import Logo from "./Logo.jsx";
 import authStudy from "../assets/illustrations/auth-study.svg";
 
 function AuthLayout({ eyebrow, title, description, children }) {
@@ -6,7 +7,7 @@ function AuthLayout({ eyebrow, title, description, children }) {
     <main className="auth-page">
       <section className="auth-intro" aria-labelledby="auth-brand-title">
         <Link className="auth-brand" to="/login" aria-label="Student Planner">
-          <span aria-hidden="true">S</span>
+          <Logo size={42} />
           Student Planner
         </Link>
         <div className="auth-intro__content">
