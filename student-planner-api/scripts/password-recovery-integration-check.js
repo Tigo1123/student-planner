@@ -89,18 +89,23 @@ try {
   assert.deepEqual(failed.body, known.body);
   assert.equal((await prisma.user.findUnique({ where: { id: ids[0] } })).resetPasswordTokenHash, null);
   assert.equal((await request("/api/auth/forgot-password", { email: "invalid" })).status, 400);
-  await request("/api/auth/forgot-password", { email: "unknown-recovery@example.com" });
-  assert.equal((await request("/api/auth/forgot-password", { email })).status, 429);
-  const { forgotPasswordRateLimit } = await import("../src/middleware/rateLimit.js");
-  forgotPasswordRateLimit.resetKey("127.0.0.1");
   providerFails = false;
-  await request("/api/auth/forgot-password", { email });
+  // Both emails now reach three requests; the fourth is blocked with the same reply.
+  await Promise.all([email, "unknown-recovery@example.com", "unknown-recovery@example.com"].map(value => request("/api/auth/forgot-password", { email: value })));
   const deliveredCount = emails.length;
   const latestHash = (await prisma.user.findUnique({ where: { id: ids[0] } })).resetPasswordTokenHash;
-  const throttledEmail = await request("/api/auth/forgot-password", { email });
-  assert.deepEqual(throttledEmail.body, known.body);
+  const throttled = await request("/api/auth/forgot-password", { email: ` ${email.toUpperCase()} ` });
+  assert.equal(throttled.status, 429);
+  assert.deepEqual(throttled, await request("/api/auth/forgot-password", { email: "unknown-recovery@example.com" }));
   assert.equal(emails.length, deliveredCount);
   assert.equal((await prisma.user.findUnique({ where: { id: ids[0] } })).resetPasswordTokenHash, latestHash);
+  // Real password hashing: parallel wrong logins stop at the limit, for known and unknown emails alike.
+  for (const target of [email, "unknown-recovery@example.com"]) {
+    const attempts = await Promise.all(Array.from({ length: 14 }, () => request("/api/auth/login", { email: target, password: "wrong-password" })));
+    const blocked = attempts.filter(result => result.status === 429).length;
+    assert(blocked >= 4 && attempts.every(result => [401, 429].includes(result.status)), `${blocked} blocked`);
+    assert.equal((await request("/api/auth/login", { email: target, password: "wrong-password" })).status, 429);
+  }
   console.log("Password recovery integration passed: generic responses, delivery failure, hashed tokens, single use, expiry, replacement, policy, concurrent reset, login, session revocation, rate limit.");
 } finally {
   await prisma.user.deleteMany({ where: { id: { in: ids } } });

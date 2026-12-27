@@ -46,7 +46,9 @@ export async function apiRequest(path, options = {}) {
   if (!response.ok) {
     if (response.status === 401 && !SESSION_INDEPENDENT_CODES.has(payload?.error?.code)) onUnauthenticated?.();
     throw new ApiError(
-      payload?.error?.message || "The request could not be completed.",
+      payload?.error?.message || (response.status === 429
+        ? "Too many attempts. Please try again later."
+        : "The request could not be completed."),
       payload?.error?.code,
       payload?.error?.details,
       response.status,
